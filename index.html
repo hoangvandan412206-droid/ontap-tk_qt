@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ôn tập Triển khai và Quản trị hệ thống phần mềm - Bài 4</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fa;color:#000;font-family:"Times New Roman",Times,serif}
+header{background:#fff;border-bottom:1px solid #ddd;padding:20px 5%}
+header h1{margin:0;font-size:26px}
+.container{max-width:1000px;margin:35px auto;padding:0 20px}
+.card{background:#fff;border-radius:18px;padding:32px;box-shadow:0 8px 28px rgba(0,0,0,.08)}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.title{font-size:28px;font-weight:bold}
+.score{font-size:20px;font-weight:bold}
+.meta{font-size:18px;margin:10px 0}
+.progress{width:100%;height:9px;background:#e1e5ea;border-radius:20px;overflow:hidden;margin:15px 0 28px}
+.progress-bar{height:100%;background:#2864e8;width:0}
+.question{font-size:23px;font-weight:bold;line-height:1.35;margin-bottom:20px}
+.statement{background:#f7f7f7;border:1px solid #ddd;border-radius:10px;padding:15px 18px;margin-bottom:18px;font-size:20px;font-weight:bold}
+.options{display:flex;flex-direction:column;gap:12px}
+.option{border:2px solid #dfe4ea;border-radius:11px;padding:15px 18px;font-size:19px;cursor:pointer;background:#fff}
+.option:hover:not(.locked){border-color:#2864e8}
+.option.selected{border-color:#2864e8;background:#eef4ff}
+.option.correct{border-color:#12a344;background:#d9f8e4}
+.option.wrong{border-color:#e53935;background:#ffe0e0}
+.option.locked{cursor:default}
+.tf-row{display:flex;gap:14px;margin-top:10px}
+.tf-row .option{flex:0 0 190px;text-align:center;font-weight:bold}
+.notice{min-height:28px;margin-top:14px;font-size:19px;font-weight:bold}
+.controls{display:flex;justify-content:space-between;align-items:center;margin-top:28px}
+button{border:0;border-radius:10px;padding:13px 24px;font-family:"Times New Roman",Times,serif;font-size:18px;cursor:pointer}
+.btn-check{background:#2864e8;color:#fff}
+.btn-next{background:#2864e8;color:#fff}
+.btn-prev{background:#e6e9ed;color:#555}
+.restart{background:#fff;border:2px solid #2864e8;color:#2864e8;margin-left:10px}
+button:disabled{opacity:.55;cursor:not-allowed}
+.finish{text-align:center;padding:30px}
+.finish h2{font-size:30px}
+@media(max-width:650px){
+.card{padding:22px}.title{font-size:23px}.question{font-size:20px}
+.tf-row{gap:8px}.tf-row .option{flex:1;padding:12px 8px}
+.controls{gap:8px}button{padding:11px 13px}
+}
+</style>
+</head>
+<body>
+<header><h1>Ôn tập Triển khai và Quản trị hệ thống phần mềm</h1></header>
+<div class="container"><div class="card" id="app"></div></div>
+
+<script>
+/*
+ BÀI 4 - Git
+ Nội dung câu hỏi/đáp án lấy theo file "TK_QT Bài 4.docx".
+ Các câu dạng nhận định ở Câu 13 được tách thành 4 câu Đúng/Sai,
+ giống yêu cầu của Bài 3. Câu 25 có đáp án đúng B, D theo file gốc. Với câu nhiều đáp án, đáp án đúng nhưng bỏ sót cũng hiển thị đỏ sau khi kiểm tra.
+*/
+const questions = [
+{q:"Branch trong Git có vai trò chính là gì? Hãy chọn 2 đáp án đúng nhất!",type:"multi",
+ options:["A. Cho phép nhiều người cùng làm việc song song mà không ảnh hưởng lẫn nhau","B. Lưu trữ toàn bộ lịch sử commit của repository","C. Đồng bộ hóa code giữa local và remote","D. Tách biệt các tính năng hoặc nhiệm vụ phát triển"],answer:["A","D"]},
+
+{q:"Lệnh git clone thực hiện chức năng gì? Hãy chọn 2 đáp án đúng nhất!",type:"multi",
+ options:["A. Tạo bản sao đầy đủ repository từ xa về máy local","B. Tạo nhánh mới trên remote","C. Tải toàn bộ lịch sử commit và branch","D. Chỉ tải file mã nguồn hiện tại"],answer:["A","C"]},
+
+{q:"HEAD trong Git trỏ đến thành phần nào? Hãy chọn 2 đáp án đúng nhất!",type:"multi",
+ options:["A. Commit mới nhất trên nhánh hiện tại","B. File .git/config","C. Nhánh mặc định của repository","D. Commit đang được kiểm tra (checked out)"],answer:["A","D"]},
+
+{q:"Lệnh $git status cho phép xem những thông tin nào? Hãy chọn 2 đáp án đúng nhất!",type:"multi",
+ options:["A. Lịch sử commit của repository","B. Danh sách các nhánh trên remote","C. Các file đã thay đổi nhưng chưa được commit","D. Trạng thái của các file trong working directory và staging area"],answer:["C","D"]},
+
+{q:"Lệnh $git commit -m \"message\" dùng để: Hãy chọn 2 đáp án đúng nhất",type:"multi",
+ options:["A. Hủy bỏ commit trước đó","B. Đẩy code lên remote repository","C. Lưu thay đổi vào repository local","D. Tạo commit mới với thông điệp mô tả"],answer:["C","D"]},
+
+{q:"Lệnh $git push origin main thực hiện thao tác nào? Hãy chọn 2 đáp án đúng nhất!",type:"multi",
+ options:["A. Cập nhật nhánh main trên remote repository","B. Xóa nhánh main trên remote","C. Đẩy các commit từ nhánh main local lên remote","D. Tải code từ remote về local"],answer:["A","C"]},
+
+{q:"Bạn muốn tạo và chuyển sang nhánh mới tên feature/auth ngay lập tức. Lệnh nào sau đây sẽ thực hiện yêu cầu trên? Hãy chọn 2 đáp án đúng nhất!",type:"multi",
+ options:["A. $git branch -m feature/auth","B. $git checkout -b feature/auth","C. $git branch feature/auth && git checkout feature/auth","D. $git switch -c feature/auth"],answer:["B","D"]},
+
+{q:"Để xem lịch sử commit dưới dạng đồ thị trực quan, lệnh nào phù hợp? Hãy chọn 2 đáp án đúng nhất!",type:"multi",
+ options:["A. $git branch --graph","B. $git status --graph","C. $git log --oneline --graph --all","D. $git log --graph"],answer:["C","D"]},
+
+{q:"Câu lệnh sau đây: $git remote add origin https://... dùng để: Hãy chọn 2 đáp án đúng nhất!",type:"multi",
+ options:["A. Đổi tên remote repository","B. Kết nối repository local với repository từ xa","C. Thêm remote repository mới tên origin","D. Xóa remote repository"],answer:["B","C"]},
+
+{q:"Lệnh $git fetch --all thực hiện thao tác gì? Hãy chọn 2 đáp án đúng nhất!",type:"multi",
+ options:["A. Xóa các commit cũ trên remote","B. Tự động merge các thay đổi vào nhánh hiện tại","C. Tải tất cả branches và commits mới từ remote","D. Không tự động merge vào nhánh local"],answer:["C","D"]},
+
+{q:"Lệnh $git commit --amend dùng để:",type:"single",
+ options:["A. Sửa đổi commit gần nhất (thay đổi message hoặc thêm file)","B. Tạo commit mới","C. Xóa commit gần nhất","D. Push commit lên remote"],answer:["A"]},
+
+{q:"Nếu muốn thêm file .gitignore để bỏ qua thư mục node_modules. Cách làm đúng là? Hãy chọn 2 đáp án đúng nhất!",type:"multi",
+ options:["A. Xóa thư mục node_modules khỏi repository","B. Commit trực tiếp thư mục node_modules","C. Chạy git rm -r --cached node_modules sau khi thêm vào .gitignore","D. Thêm dòng node_modules/ vào file .gitignore"],answer:["C","D"]},
+
+{q:"Bạn muốn thiết lập trình soạn thảo mặc định là Visual Studio Code cho Git trên toàn bộ máy tính. Hãy cho biết về các câu lệnh sau đây:",type:"tf",statement:"$git config --global editor \"code\"",answer:["Sai"]},
+{q:"Bạn muốn thiết lập trình soạn thảo mặc định là Visual Studio Code cho Git trên toàn bộ máy tính. Hãy cho biết về các câu lệnh sau đây:",type:"tf",statement:"$git config --global core.editor \"code --wait\"",answer:["Đúng"]},
+{q:"Bạn muốn thiết lập trình soạn thảo mặc định là Visual Studio Code cho Git trên toàn bộ máy tính. Hãy cho biết về các câu lệnh sau đây:",type:"tf",statement:"$git config core.editor \"code --wait\"",answer:["Sai"]},
+{q:"Bạn muốn thiết lập trình soạn thảo mặc định là Visual Studio Code cho Git trên toàn bộ máy tính. Hãy cho biết về các câu lệnh sau đây:",type:"tf",statement:"$git config --global core.editor code",answer:["Đúng"]},
+
+{q:"Để đẩy tag lên remote repository, lệnh nào đúng? Hãy chọn 2 đáp án đúng nhất!",type:"multi",
+ options:["A. $git push origin --tags","B. $git push --tags","C. $git tag push","D. $git push origin v1.0.0"],answer:["A","D"]},
+
+{q:"Lệnh git switch main khác với git checkout main ở điểm nào sau đây? Hãy chọn 2 đáp án đúng nhất!",type:"multi",
+ options:["A. $git switch không thể tạo nhánh mới","B. $git checkout có thể dùng để khôi phục file hoặc chuyển commit","C. $git checkout không thể chuyển nhánh","D. $git switch chỉ dùng để chuyển nhánh"],answer:["B","D"]},
+
+{q:"Git là hệ thống quản lý mã nguồn thuộc loại nào?",type:"single",
+ options:["A. Centralized Version Control System","B. Cloud-based Version Control System","C. Local Version Control System","D. Distributed Version Control System"],answer:["D"]},
+
+{q:".gitignore có chức năng gì? Hãy chọn 2 đáp án đúng nhất!",type:"multi",
+ options:["A. Liệt kê các file hoặc thư mục mà Git sẽ bỏ qua","B. Xóa các file đã commit khỏi repository","C. Tự động commit các file được chỉ định","D. Ngăn Git theo dõi các file không cần thiết"],answer:["A","D"]},
+
+{q:"Lệnh $git add . có tác dụng gì? Hãy chọn 2 đáp án đúng nhất!",type:"multi",
+ options:["A. Chuẩn bị mọi file đã sửa để commit","B. Commit ngay lập tức các thay đổi","C. Xóa các file chưa được theo dõi","D. Thêm tất cả các thay đổi vào staging area"],answer:["A","D"]},
+
+{q:"Bạn đã cấu hình sai email toàn cục. Cách sửa lại email đúng là? Hãy chọn 2 đáp án đúng nhất!",type:"multi",
+ options:["A. Sử dụng lệnh git config user.email mà không có --global","B. $git config --global --unset user.email rồi cấu hình lại","C. $git config --global user.email \"email.moi@example.com\"","D. Xóa toàn bộ file .gitconfig trong thư mục home"],answer:["B","C"]},
+
+{q:"Sau khi cấu hình thông tin người dùng, bạn muốn kiểm tra lại toàn bộ cấu hình hiện tại. Lệnh nào phù hợp? Hãy chọn 1 đáp án đúng nhất!",type:"single",
+ options:["A. $git config -l --global","B. $git config --list","C. $git config --global -l","D. $git config list --global"],answer:["B"]},
+
+{q:"Git sử dụng mã băm SHA-1 để làm gì? Sinh viên chọn 2 phương án đúng nhất",type:"multi",
+ options:["A. Đảm bảo không có hai commit trùng mã băm","B. Xác thực người dùng","C. Mã hóa nội dung commit","D. Định danh duy nhất cho mỗi commit"],answer:["A","D"]},
+
+{q:"Lệnh git init dùng để làm gì? Sinh viên chọn 2 phương án đúng nhất",type:"multi",
+ options:["A. Tải code từ GitHub về máy","B. Tạo thư mục .git chứa dữ liệu Git","C. Khởi tạo một repository mới tại thư mục hiện tại","D. Kết nối với remote repository"],answer:["B","C"]},
+
+{q:"Để đẩy code lên remote và thiết lập upstream cho nhánh hiện tại, lệnh nào đúng? Sinh viên chọn 2 phương án đúng nhất",type:"multi",
+ options:["A. $git push -- set-upstream origin main","B. $git push -u origin main","C. $git push origin main","D. $git push -f origin main"],answer:["A","B"]},
+
+{q:"Để xóa một nhánh có tên feature/login đã merge xong trên local, lệnh nào đúng? Sinh viên chọn 2 phương án đúng nhất",type:"multi",
+ options:["A. $git branch -D feature/login","B. $git checkout -b feature/login","C. $git branch -m feature/login","D. $git branch -d feature/login"],answer:["A","D"]},
+
+{q:"Bạn đang làm việc trên một repository cá nhân và muốn sử dụng email khác với email toàn cục. Cách nào sau đây là đúng? Sinh viên chọn 2 đáp án đúng nhất",type:"multi",
+ options:["A. Sử dụng cờ -global khi thiết lập email mới","B. Chỉ cần sửa file .git/config thủ công","C. Xóa cấu hình toàn cục trước khi thiết lập","D. Chạy git config user.email \"private@example.com\" trong thư mục repository"],answer:["B","D"]}
+];
+
+let current=0,score=0,checked=false;
+let selections=questions.map(()=>new Set());
+
+function render(){
+ const app=document.getElementById("app");
+ if(current>=questions.length){renderFinish();return;}
+ const x=questions[current],pct=(current/questions.length)*100;
+ let html=`<div class="top"><div class="title">Bài 4 – Git</div><div class="score">Điểm: ${score}</div></div>
+ <div class="meta">Câu ${current+1} / ${questions.length}</div>
+ <div class="progress"><div class="progress-bar" style="width:${pct}%"></div></div>
+ <div class="question">${x.q}</div>`;
+ if(x.type==="tf"){
+   html+=`<div class="statement">${x.statement}</div><div class="tf-row">`;
+   ["Đúng","Sai"].forEach(v=>{
+     const selected=selections[current].has(v);
+     let cls="option";
+     if(selected&&!checked)cls+=" selected";
+     if(checked){
+       if(v===x.answer[0])cls+=" correct";
+       else if(selected)cls+=" wrong";
+       cls+=" locked";
+     }
+     html+=`<div class="${cls}" onclick="chooseTF('${v}')">${v==="Đúng"?"A. Đúng":"B. Sai"}</div>`;
+   });
+   html+=`</div>`;
+ }else{
+   html+=`<div class="options">`;
+   x.options.forEach(v=>{
+     const letter=v.charAt(0),selected=selections[current].has(letter);
+     let cls="option";
+     if(selected&&!checked)cls+=" selected";
+     if(checked){
+       if(x.answer.includes(letter)){
+         if(selected) cls+=" correct";
+         else if(x.type==="multi") cls+=" wrong";
+       }else if(selected){
+         cls+=" wrong";
+       }
+       cls+=" locked";
+     }
+     html+=`<div class="${cls}" onclick="choose('${letter}')">${v}</div>`;
+   });
+   html+=`</div>`;
+ }
+ html+=`<div class="notice"></div><div class="controls">
+ <button class="btn-prev" onclick="prev()" ${current===0?"disabled":""}>Câu trước</button>
+ <div><button class="btn-check" onclick="check()" ${checked?"disabled":""}>Kiểm tra</button>
+ <button class="restart" onclick="restart()">Làm lại</button></div>
+ <button class="btn-next" onclick="next()" ${!checked?"disabled":""}>${current===questions.length-1?"Kết quả":"Câu tiếp"}</button>
+ </div>`;
+ app.innerHTML=html;
+}
+function choose(letter){
+ if(checked)return;
+ const s=selections[current];
+ if(questions[current].type==="single"){s.clear();s.add(letter)}
+ else{s.has(letter)?s.delete(letter):s.add(letter)}
+ render();
+}
+function chooseTF(v){
+ if(checked)return;
+ selections[current].clear();selections[current].add(v);render();
+}
+function check(){
+ if(checked||selections[current].size===0)return;
+ const x=questions[current],s=selections[current];
+ const ok=s.size===x.answer.length&&x.answer.every(a=>s.has(a));
+ if(ok)score++;
+ checked=true;render();
+}
+function next(){if(!checked)return;current++;checked=false;render();}
+function prev(){if(current===0)return;current--;checked=false;render();}
+function restart(){
+ current=0;score=0;checked=false;
+ selections=questions.map(()=>new Set());
+ render();
+}
+function renderFinish(){
+ document.getElementById("app").innerHTML=`<div class="finish">
+ <h2>Hoàn thành Bài 4 – Git</h2>
+ <p style="font-size:24px">Điểm: <b>${score} / ${questions.length}</b></p>
+ <button class="btn-check" onclick="restart()">Làm lại từ đầu</button>
+ </div>`;
+}
+render();
+</script>
+</body>
+</html>
